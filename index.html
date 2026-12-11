@@ -1,37 +1,1574 @@
-// React
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TOEIC Trainer" />
+  <title>TOEIC Listening Trainer 100</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --radius: 16px;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
 
-// Firebase
-import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInAnonymously,
-  signInWithCustomToken,
-} from 'firebase/auth';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getFirestore,
-  onSnapshot,
-  setDoc,
-} from 'firebase/firestore';
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: #1e3a8a;
+      --border: #334155;
+      --success: #4ade80;
+      --success-bg: #14532d;
+      --danger: #f87171;
+      --danger-bg: #7f1d1d;
+      --warning: #fbbf24;
+      --warning-bg: #78350f;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
 
-// Icons
-import {
-  AlertCircle,
-  Calendar,
-  Camera,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  Plus,
-  Trash2,
-  User,
-  Users,
-  Wallet,
-  X,
-} from 'lucide-react';
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 16px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header & Progress */
+    header {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .app-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .part-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Part & Mode Tabs */
+    .filter-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+
+    .chip-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .chip-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 9px 4px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .mode-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Main Study Card */
+    .study-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .sentence-area {
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .dialogue-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dialogue-line {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .dialogue-line.speaking {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .speaker-tag {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .en-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+
+    .ko-text {
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .blind-placeholder {
+      text-align: center;
+      padding: 28px 16px;
+      background: var(--surface-alt);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Dictation UI */
+    .dictation-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dictation-input {
+      width: 100%;
+      min-height: 92px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .dictation-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .dictation-result {
+      background: var(--surface-alt);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .word-ok { color: var(--success); font-weight: 700; }
+    .word-wrong { color: var(--danger); text-decoration: line-through; font-weight: 700; }
+    .word-miss { background: var(--warning-bg); color: var(--warning); padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+
+    /* Auto Play Controls */
+    .auto-panel {
+      background: var(--surface-alt);
+      padding: 12px;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .auto-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .auto-field select {
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      min-height: 38px;
+    }
+
+    /* Audio Controls */
+    .audio-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .primary-play-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+    }
+
+    .btn-play-main {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      min-height: 54px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-play-main:active {
+      background: var(--primary-hover);
+    }
+
+    .btn-sub-audio {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      min-width: 54px;
+      min-height: 54px;
+      padding: 0 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--surface-alt);
+      padding: 5px;
+      border-radius: 12px;
+    }
+
+    .speed-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .speed-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      min-height: 48px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .nav-btn.highlight {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Modal / Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 680px;
+      max-height: 85dvh;
+      border-radius: 20px 20px 0 0;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 680px) {
+      .modal-backdrop { align-items: center; }
+      .modal-sheet { border-radius: 20px; }
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--surface-alt);
+      padding: 14px;
+      border-radius: 12px;
+    }
+
+    .stat-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .sentence-list-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 상단 영역 -->
+    <header>
+      <div class="header-top">
+        <div class="app-title">🎧 TOEIC Listening 100</div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnListModal" title="문장 목록">목록</button>
+          <button class="icon-btn" id="btnStatsModal" title="학습 통계 및 음성 설정">통계/음성</button>
+          <button class="icon-btn" id="btnTheme" title="다크 모드 전환">🌓</button>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div>
+          <span class="part-badge" id="uiPartLabel">Part 1</span>
+          <span id="uiSentenceCounter" style="margin-left: 6px;">1 / 100</span>
+        </div>
+        <div id="uiTotalProgressText" style="color: var(--text-muted);">완료율 0% (0/100)</div>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="uiProgressBar"></div>
+      </div>
+    </header>
+
+    <!-- Part 필터 -->
+    <div class="filter-scroll" id="partFilterRow">
+      <button class="chip-btn active" data-part="ALL">전체 (100)</button>
+      <button class="chip-btn" data-part="1">Part 1 사진묘사 (20)</button>
+      <button class="chip-btn" data-part="2">Part 2 질의응답 (40)</button>
+      <button class="chip-btn" data-part="3">Part 3 비즈니스대화 (20)</button>
+      <button class="chip-btn" data-part="4">Part 4 안내·공지 (20)</button>
+    </div>
+
+    <!-- 학습 모드 선택 -->
+    <div class="mode-grid" id="modeSelector">
+      <button class="mode-btn active" data-mode="A">A. 일반듣기</button>
+      <button class="mode-btn" data-mode="B">B. 블라인드</button>
+      <button class="mode-btn" data-mode="C">C. 받아쓰기</button>
+      <button class="mode-btn" data-mode="D">D. 자동재생</button>
+    </div>
+
+    <!-- 중앙 학습 카드 -->
+    <main class="study-card">
+      <div class="card-meta">
+        <span id="uiItemMeta">ID #001 · Part 1 사진 묘사</span>
+        <span id="uiRepeatCountBadge">누적 재생 0회</span>
+      </div>
+
+      <!-- 문장 표시 / 모드별 콘텐츠 영역 -->
+      <div class="sentence-area" id="sentenceArea"></div>
+
+      <!-- 모드 D 자동 재생 옵션 패널 -->
+      <div class="auto-panel" id="autoPlayPanel" style="display: none;">
+        <div class="auto-field">
+          <label for="autoRepeatSelect">문장별 반복 횟수</label>
+          <select id="autoRepeatSelect">
+            <option value="1">1회 재생</option>
+            <option value="2" selected>2회 반복</option>
+            <option value="3">3회 반복</option>
+            <option value="5">5회 반복</option>
+          </select>
+        </div>
+        <div class="auto-field">
+          <label for="autoDelaySelect">문장 사이 대기시간</label>
+          <select id="autoDelaySelect">
+            <option value="1000">1초 대기</option>
+            <option value="2000" selected>2초 대기</option>
+            <option value="3000">3초 대기</option>
+            <option value="5000">5초 대기</option>
+          </select>
+        </div>
+        <div class="auto-field" style="grid-column: span 2;">
+          <label for="autoScopeSelect">자동 재생 범위</label>
+          <select id="autoScopeSelect">
+            <option value="CURRENT_FILTER">현재 선택된 Part만 순차 재생</option>
+            <option value="ALL_100">100문장 전체 순차 재생</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 음성 컨트롤 -->
+      <div class="audio-controls">
+        <div class="primary-play-row">
+          <button class="btn-play-main" id="btnPlayPause">▶ 음성 재생</button>
+          <button class="btn-sub-audio" id="btnReplay" title="처음부터 다시 듣기">↻ 다시</button>
+          <button class="btn-sub-audio" id="btnStop" title="재생 정지">■ 정지</button>
+        </div>
+
+        <div class="speed-row" id="speedSelector">
+          <button class="speed-btn" data-rate="0.7">0.7x</button>
+          <button class="speed-btn" data-rate="0.8">0.8x</button>
+          <button class="speed-btn" data-rate="0.9">0.9x</button>
+          <button class="speed-btn active" data-rate="1.0">1.0x</button>
+          <button class="speed-btn" data-rate="1.2">1.2x</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 하단 네비게이션 -->
+    <nav class="bottom-nav">
+      <button class="nav-btn" id="btnPrev">← 이전</button>
+      <button class="nav-btn" id="btnToggleMeaning">해석/정답</button>
+      <button class="nav-btn" id="btnGoDictation">받아쓰기</button>
+      <button class="nav-btn highlight" id="btnNext">다음 →</button>
+    </nav>
+  </div>
+
+  <!-- 통계 및 음성 설정 모달 -->
+  <div class="modal-backdrop" id="statsModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:1.1rem;">📊 학습 기록 & TTS 음성 설정</h3>
+        <button class="icon-btn" onclick="closeModal('statsModal')">닫기</button>
+      </div>
+
+      <div class="stat-grid" id="statsGrid"></div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="voiceSelect" style="font-size:0.88rem; font-weight:700;">영어 음성 선택 (미국식 기본)</label>
+        <select id="voiceSelect" style="padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-alt); color:var(--text); min-height:42px;"></select>
+        <p style="font-size:0.78rem; color:var(--text-muted);">* 모바일 Safari/iOS에서는 기기 내장 English (US) 음성이 자동 매핑됩니다.</p>
+      </div>
+
+      <button class="nav-btn" id="btnResetProgress" style="color:var(--danger); border-color:var(--danger);">학습 기록 초기화</button>
+    </div>
+  </div>
+
+  <!-- 100문장 전체 목록 모달 -->
+  <div class="modal-backdrop" id="listModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:1.1rem;">📑 전체 학습 문장 (100문장)</h3>
+        <button class="icon-btn" onclick="closeModal('listModal')">닫기</button>
+      </div>
+      <div id="sentenceListContainer"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. PWA Manifest & Service Worker 동적 등록 (단일 파일 오프라인/홈화면 설치 지원)
+     *************************************************************************/
+    (function setupPWA() {
+      try {
+        const manifest = {
+          name: "TOEIC Listening Trainer 100",
+          short_name: "TOEIC 100",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#f8fafc",
+          theme_color: "#2563eb",
+          icons: [{
+            src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#2563eb"/><text x="96" y="122" font-size="96" text-anchor="middle" fill="#fff">🎧</text></svg>'),
+            sizes: "192x192",
+            type: "image/svg+xml"
+          }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          const swCode = `
+            self.addEventListener('install', e => self.skipWaiting());
+            self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+            self.addEventListener('fetch', e => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) { /* 오프라인/로컬 파일 환경 예외 무시 */ }
+    })();
+
+    /*************************************************************************
+     * 2. TOEIC 100문장 실제 데이터셋 (중복 제거 및 순서 유지)
+     * - Part 1: 1~20 (사진 묘사 20문장)
+     * - Part 2: 21~60 (질의응답 40문장 - Q/A 세트 구성)
+     * - Part 3: 61~80 (비즈니스 대화 20문장 - Q/A 대화 세트 구성)
+     * - Part 4: 81~100 (안내방송 및 공지 20문장)
+     *************************************************************************/
+    const TOEIC_DATA = [
+      // Part 1: 사진 묘사 (20문장)
+      { id: 1, order: 1, part: 1, partName: "Part 1 사진 묘사", en: "A woman is adjusting her glasses while looking at a monitor.", ko: "한 여성이 모니터를 보면서 안경을 고쳐 쓰고 있다." },
+      { id: 2, order: 2, part: 1, partName: "Part 1 사진 묘사", en: "Several passengers are boarding a bus at the station.", ko: "여러 승객들이 정류장에서 버스에 탑승하고 있다." },
+      { id: 3, order: 3, part: 1, partName: "Part 1 사진 묘사", en: "Some potted plants have been arranged along the walkway.", ko: "화분 몇 개가 보도를 따라 배치되어 있다." },
+      { id: 4, order: 4, part: 1, partName: "Part 1 사진 묘사", en: "A technician is inspecting machinery inside a factory.", ko: "기술자가 공장 내부의 기계를 점검하고 있다." },
+      { id: 5, order: 5, part: 1, partName: "Part 1 사진 묘사", en: "Boxes are stacked neatly on a wooden pallet.", ko: "상자들이 나무 팔레트 위에 깔끔하게 쌓여 있다." },
+      { id: 6, order: 6, part: 1, partName: "Part 1 사진 묘사", en: "Two colleagues are shaking hands across a conference table.", ko: "두 동료가 회의 테이블 너머로 악수를 나누고 있다." },
+      { id: 7, order: 7, part: 1, partName: "Part 1 사진 묘사", en: "A chef is slicing vegetables on a cutting board.", ko: "요리사가 도마 위에서 채소를 썰고 있다." },
+      { id: 8, order: 8, part: 1, partName: "Part 1 사진 묘사", en: "Chairs have been pushed under the dining tables.", ko: "의자들이 식탁 아래로 밀어 넣어져 있다." },
+      { id: 9, order: 9, part: 1, partName: "Part 1 사진 묘사", en: "A man is reaching for a folder on a high shelf.", ko: "한 남자가 높은 선반에 있는 폴더를 잡으려고 손을 뻗고 있다." },
+      { id: 10, order: 10, part: 1, partName: "Part 1 사진 묘사", en: "Vehicles are parked in a row facing a building.", ko: "차량들이 건물을 향한 채 일렬로 주차되어 있다." },
+      { id: 11, order: 11, part: 1, partName: "Part 1 사진 묘사", en: "A presenter is pointing at a chart projected on the screen.", ko: "발표자가 화면에 투사된 차트를 가리키고 있다." },
+      { id: 12, order: 12, part: 1, partName: "Part 1 사진 묘사", en: "Merchandise is displayed on racks near the store entrance.", ko: "상품들이 가게 입구 근처 진열대에 전시되어 있다." },
+      { id: 13, order: 13, part: 1, partName: "Part 1 사진 묘사", en: "A worker is sweeping the pavement with a broom.", ko: "한 작업자가 빗자루로 포장도로를 쓸고 있다." },
+      { id: 14, order: 14, part: 1, partName: "Part 1 사진 묘사", en: "Boats are moored along the dock under a clear sky.", ko: "맑은 하늘 아래 부두를 따라 배들이 정박해 있다." },
+      { id: 15, order: 15, part: 1, partName: "Part 1 사진 묘사", en: "A customer is paying for items at the checkout counter.", ko: "고객이 계산대에서 물건 값을 지불하고 있다." },
+      { id: 16, order: 16, part: 1, partName: "Part 1 사진 묘사", en: "Documents are scattered across the surface of a desk.", ko: "서류들이 책상 표면 위에 흩어져 있다." },
+      { id: 17, order: 17, part: 1, partName: "Part 1 사진 묘사", en: "A gardener is trimming bushes in front of the office.", ko: "정원사가 사무실 앞의 관목을 다듬고 있다." },
+      { id: 18, order: 18, part: 1, partName: "Part 1 사진 묘사", en: "Passengers are waiting in line at the airport gate.", ko: "승객들이 공항 탑승구에서 줄을 서서 기다리고 있다." },
+      { id: 19, order: 19, part: 1, partName: "Part 1 사진 묘사", en: "A framed picture is hanging above the sofa.", ko: "액자에 담긴 그림이 소파 위에 걸려 있다." },
+      { id: 20, order: 20, part: 1, partName: "Part 1 사진 묘사", en: "Pedestrians are crossing the street at a crosswalk.", ko: "보행자들이 횡단보도에서 길을 건너고 있다." },
+
+      // Part 2: 질의응답 (40문장 - Q/A 대화 세트 구조)
+      { id: 21, order: 21, part: 2, partName: "Part 2 질의응답", q: "When is the quarterly budget report due?", a: "It needs to be submitted by Friday afternoon.", ko: "Q: 분기 예산 보고서 마감일이 언제인가요? / A: 금요일 오후까지 제출되어야 합니다." },
+      { id: 22, order: 22, part: 2, partName: "Part 2 질의응답", q: "Where did you leave the keys to the storage room?", a: "I handed them to the security guard.", ko: "Q: 창고 열쇠를 어디에 두셨나요? / A: 보안 요원에게 건네주었습니다." },
+      { id: 23, order: 23, part: 2, partName: "Part 2 질의응답", q: "Who is leading the orientation for new hires today?", a: "Ms. Patel from Human Resources is handling it.", ko: "Q: 오늘 신입사원 오리엔테이션은 누가 진행하나요? / A: 인사부의 파텔 씨가 맡고 있습니다." },
+      { id: 24, order: 24, part: 2, partName: "Part 2 질의응답", q: "Why was the morning flight to Chicago delayed?", a: "Because of heavy fog at the airport.", ko: "Q: 시카고행 아침 항공편이 왜 지연되었나요? / A: 공항의 짙은 안개 때문입니다." },
+      { id: 25, order: 25, part: 2, partName: "Part 2 질의응답", q: "How long does it take to get to the convention center?", a: "About twenty minutes by subway.", ko: "Q: 컨벤션 센터까지 가는 데 얼마나 걸리나요? / A: 지하철로 약 20분 걸립니다." },
+      { id: 26, order: 26, part: 2, partName: "Part 2 질의응답", q: "Would you like me to print out the itinerary for you?", a: "Yes, that would be very helpful.", ko: "Q: 일정표를 출력해 드릴까요? / A: 네, 그렇게 해주시면 큰 도움이 될 거예요." },
+      { id: 27, order: 27, part: 2, partName: "Part 2 질의응답", q: "Have you reviewed the updated contract yet?", a: "I am going through it right now.", ko: "Q: 수정된 계약서를 이미 검토하셨나요? / A: 지금 막 살펴보는 중입니다." },
+      { id: 28, order: 28, part: 2, partName: "Part 2 질의응답", q: "Should we order more toner cartridges for the printer?", a: "We still have three boxes in the cabinet.", ko: "Q: 프린터용 토너 카트리지를 더 주문해야 할까요? / A: 캐비닛에 아직 세 상자가 남아 있습니다." },
+      { id: 29, order: 29, part: 2, partName: "Part 2 질의응답", q: "Which conference room has been reserved for our team?", a: "The one on the fourth floor next to the elevator.", ko: "Q: 우리 팀을 위해 어느 회의실이 예약되었나요? / A: 4층 엘리베이터 옆에 있는 회의실입니다." },
+      { id: 30, order: 30, part: 2, partName: "Part 2 질의응답", q: "Can you cover my shift on Thursday morning?", a: "Sure, I do not have any clients scheduled then.", ko: "Q: 목요일 오전에 제 근무를 대신 서주실 수 있나요? / A: 물론이죠, 그때 예정된 고객 일정이 없습니다." },
+      { id: 31, order: 31, part: 2, partName: "Part 2 질의응답", q: "How many people registered for the marketing webinar?", a: "Over two hundred participants signed up.", ko: "Q: 마케팅 웨비나에 몇 명이나 등록했나요? / A: 200명 이상의 참가자가 신청했습니다." },
+      { id: 32, order: 32, part: 2, partName: "Part 2 질의응답", q: "Did the courier already pick up the outgoing packages?", a: "No, he usually arrives around four o'clock.", ko: "Q: 택배 기사가 발송할 소포들을 이미 수거해 갔나요? / A: 아니요, 보통 4시쯤에 도착합니다." },
+      { id: 33, order: 33, part: 2, partName: "Part 2 질의응답", q: "Why don't we take a quick break before the next session?", a: "That sounds like a great idea.", ko: "Q: 다음 세션 전에 잠깐 휴식을 취하는 게 어떨까요? / A: 아주 좋은 생각인 것 같네요." },
+      { id: 34, order: 34, part: 2, partName: "Part 2 질의응답", q: "Whose laptop is still plugged in at the workstation?", a: "I think David left it there before lunch.", ko: "Q: 작업대에 아직 꽂혀 있는 노트북은 누구 건가요? / A: 데이비드가 점심 먹기 전에 두고 간 것 같아요." },
+      { id: 35, order: 35, part: 2, partName: "Part 2 질의응답", q: "Is there a fee to park in the visitor garage?", a: "It is free for the first two hours.", ko: "Q: 방문객 주차장에 주차하는 데 요금이 있나요? / A: 처음 두 시간 동안은 무료입니다." },
+      { id: 36, order: 36, part: 2, partName: "Part 2 질의응답", q: "When will the renovation of the lobby be finished?", a: "The contractor expects to wrap up next Monday.", ko: "Q: 로비 보수 공사는 언제 끝나나요? / A: 시공업체는 다음 주 월요일에 마무리할 것으로 예상합니다." },
+      { id: 37, order: 37, part: 2, partName: "Part 2 질의응답", q: "Would you prefer to meet in person or via video call?", a: "A video call would save us both travel time.", ko: "Q: 직접 만나는 것과 화상 통화 중 어느 쪽을 선호하시나요? / A: 화상 통화가 우리 둘 다 이동 시간을 아껴줄 겁니다." },
+      { id: 38, order: 38, part: 2, partName: "Part 2 질의응답", q: "What time does the shuttle bus leave for the hotel?", a: "Every thirty minutes on the hour and half hour.", ko: "Q: 호텔로 가는 셔틀버스는 몇 시에 출발하나요? / A: 매시 정각과 30분에 30분 간격으로 출발합니다." },
+      { id: 39, order: 39, part: 2, partName: "Part 2 질의응답", q: "Could you send me the revised sales figures?", a: "I just forwarded them to your inbox.", ko: "Q: 수정된 매출 수치를 저에게 보내주실 수 있나요? / A: 방금 당신의 받은편지함으로 전달했습니다." },
+      { id: 40, order: 40, part: 2, partName: "Part 2 질의응답", q: "Are we still on track to launch the app this month?", a: "Yes, final testing was completed yesterday.", ko: "Q: 이번 달에 앱을 출시하는 일정이 여전히 차질 없이 진행 중인가요? / A: 네, 어제 최종 테스트가 완료되었습니다." },
+      { id: 41, order: 41, part: 2, partName: "Part 2 질의응답", q: "Where can I find the employee handbook?", a: "You can download a copy from the company intranet.", ko: "Q: 직원 안내서는 어디서 찾을 수 있나요? / A: 회사 인트라넷에서 사본을 다운로드할 수 있습니다." },
+      { id: 42, order: 42, part: 2, partName: "Part 2 질의응답", q: "How did the product demonstration go this morning?", a: "The client was very impressed with the new features.", ko: "Q: 오늘 아침 제품 시연은 어떻게 되었나요? / A: 고객이 새로운 기능들에 매우 깊은 인상을 받았습니다." },
+      { id: 43, order: 43, part: 2, partName: "Part 2 질의응답", q: "Do you need any assistance setting up the projector?", a: "Thanks, but I already connected the cables.", ko: "Q: 프로젝터 설치하는 데 도움이 필요하신가요? / A: 감사합니다만, 이미 케이블을 연결했습니다." },
+      { id: 44, order: 44, part: 2, partName: "Part 2 질의응답", q: "Why is the air conditioner making a strange noise?", a: "Maintenance is coming to check the filter soon.", ko: "Q: 에어컨에서 왜 이상한 소리가 나나요? / A: 시설관리팀에서 곧 필터를 점검하러 올 겁니다." },
+      { id: 45, order: 45, part: 2, partName: "Part 2 질의응답", q: "Who approved the travel expense reimbursement?", a: "The accounting director signed off on it.", ko: "Q: 출장비 경비 환급은 누가 승인했나요? / A: 회계 이사가 결재했습니다." },
+      { id: 46, order: 46, part: 2, partName: "Part 2 질의응답", q: "Should I book a table for six or eight people?", a: "Let's reserve for eight just in case.", ko: "Q: 6명 자리를 예약할까요, 아니면 8명 자리를 예약할까요? / A: 만약을 대비해 8명 자리로 예약합시다." },
+      { id: 47, order: 47, part: 2, partName: "Part 2 질의응답", q: "Haven't you worked with this supplier before?", a: "Yes, they delivered our packaging materials last year.", ko: "Q: 이 공급업체와 전에 일해보신 적 있지 않나요? / A: 네, 작년에 우리 포장 자재를 납품했습니다." },
+      { id: 48, order: 48, part: 2, partName: "Part 2 질의응답", q: "What kind of warranty comes with this laptop?", a: "It includes a two-year warranty for parts and labor.", ko: "Q: 이 노트북에는 어떤 종류의 보증이 포함되나요? / A: 부품 및 수리에 대한 2년 보증이 포함됩니다." },
+      { id: 49, order: 49, part: 2, partName: "Part 2 질의응답", q: "When are you planning to take your annual vacation?", a: "I am thinking about going away in early September.", ko: "Q: 연차 휴가는 언제 쓰실 계획인가요? / A: 9월 초에 다녀올까 생각 중입니다." },
+      { id: 50, order: 50, part: 2, partName: "Part 2 질의응답", q: "Can we reschedule our one-on-one meeting to tomorrow?", a: "Let me check my calendar and get back to you.", ko: "Q: 우리 일대일 미팅을 내일로 일정을 변경할 수 있을까요? / A: 제 일정을 확인해보고 다시 연락드리겠습니다." },
+      { id: 51, order: 51, part: 2, partName: "Part 2 질의응답", q: "Where will the annual company banquet be held?", a: "At the Grand Harbor Hotel downtown.", ko: "Q: 연례 사내 연회는 어디에서 열리나요? / A: 시내에 있는 그랜드 하버 호텔에서 열립니다." },
+      { id: 52, order: 52, part: 2, partName: "Part 2 질의응답", q: "How often do we back up the customer database?", a: "The system runs an automatic backup every night.", ko: "Q: 고객 데이터베이스는 얼마나 자주 백업하나요? / A: 시스템이 매일 밤 자동 백업을 실행합니다." },
+      { id: 53, order: 53, part: 2, partName: "Part 2 질의응답", q: "Did you receive confirmation for your hotel booking?", a: "Yes, they sent me an email with the reservation number.", ko: "Q: 호텔 예약 확인서를 받으셨나요? / A: 네, 예약 번호가 적힌 이메일을 보내왔습니다." },
+      { id: 54, order: 54, part: 2, partName: "Part 2 질의응답", q: "Who is responsible for updating the company website?", a: "The digital marketing team manages all content.", ko: "Q: 회사 웹사이트 업데이트는 누가 담당하나요? / A: 디지털 마케팅 팀이 모든 콘텐츠를 관리합니다." },
+      { id: 55, order: 55, part: 2, partName: "Part 2 질의응답", q: "Why wasn't Sarah at the strategy meeting?", a: "She was visiting a client in Seattle.", ko: "Q: 세라가 왜 전략 회의에 참석하지 않았나요? / A: 시애틀에 있는 고객사를 방문 중이었습니다." },
+      { id: 56, order: 56, part: 2, partName: "Part 2 질의응답", q: "Would you mind turning down the volume slightly?", a: "Not at all, sorry about that.", ko: "Q: 볼륨을 조금만 낮춰주시겠어요? / A: 전혀 문제없습니다, 죄송해요." },
+      { id: 57, order: 57, part: 2, partName: "Part 2 질의응답", q: "How much did the catering service cost?", a: "It came to around four hundred dollars total.", ko: "Q: 케이터링 서비스 비용이 얼마나 들었나요? / A: 총 400달러 정도 나왔습니다." },
+      { id: 58, order: 58, part: 2, partName: "Part 2 질의응답", q: "Are there any seats left for the afternoon workshop?", a: "Only two spots remain available.", ko: "Q: 오후 워크숍에 남은 자리가 있나요? / A: 단 두 자리만 남아 있습니다." },
+      { id: 59, order: 59, part: 2, partName: "Part 2 질의응답", q: "When should we expect the shipment of raw materials?", a: "It is scheduled to arrive at the warehouse tomorrow morning.", ko: "Q: 원자재 배송은 언제쯤 도착할 것으로 예상하나요? / A: 내일 아침 창고에 도착할 예정입니다." },
+      { id: 60, order: 60, part: 2, partName: "Part 2 질의응답", q: "Could you double-check the figures on page four?", a: "I will verify them right before printing.", ko: "Q: 4페이지에 있는 수치들을 다시 한번 확인해 주시겠어요? / A: 인쇄하기 바로 전에 검증하겠습니다." },
+
+      // Part 3: 비즈니스 대화 (20문장 - 화자 A/B 대화 세트 구조)
+      { id: 61, order: 61, part: 3, partName: "Part 3 비즈니스 대화", q: "Hi Mark, did you hear that our proposal for the city transit project was accepted?", a: "That is fantastic news! When do we start the initial design phase?", ko: "A: 안녕하세요 마크, 시 대중교통 프로젝트 제안서가 승인되었다는 소식 들으셨나요? / B: 정말 멋진 소식이네요! 초기 설계 단계는 언제 시작하나요?" },
+      { id: 62, order: 62, part: 3, partName: "Part 3 비즈니스 대화", q: "Excuse me, I am looking for the billing department to resolve an invoice error.", a: "Take the elevator to the third floor and turn left at the reception desk.", ko: "A: 실례합니다, 송장 오류를 해결하려고 청구 부서를 찾고 있습니다. / B: 엘리베이터를 타고 3층으로 가셔서 안내 데스크에서 왼쪽으로 도세요." },
+      { id: 63, order: 63, part: 3, partName: "Part 3 비즈니스 대화", q: "Our online orders have doubled since we launched the holiday promotion.", a: "Then we should assign extra staff to the packing station this week.", ko: "A: 연말 프로모션을 시작한 이후 온라인 주문이 두 배로 늘었습니다. / B: 그렇다면 이번 주에 포장 작업대에 추가 인력을 배치해야겠네요." },
+      { id: 64, order: 64, part: 3, partName: "Part 3 비즈니스 대화", q: "I noticed the office coffee machine is out of order again this morning.", a: "I already called the vendor, and a repair technician will be here by noon.", ko: "A: 오늘 아침에 사무실 커피 머신이 또 고장 난 것을 봤어요. / B: 이미 업체에 전화했고, 정오까지 수리 기사가 올 예정입니다." },
+      { id: 65, order: 65, part: 3, partName: "Part 3 비즈니스 대화", q: "Could you review my presentation slides before I send them to the board?", a: "Sure, email me the file and I will give you feedback within an hour.", ko: "A: 이사회에 보내기 전에 제 발표 슬라이드를 검토해 주실 수 있나요? / B: 물론이죠, 파일을 이메일로 보내주시면 한 시간 내에 피드백을 드릴게요." },
+      { id: 66, order: 66, part: 3, partName: "Part 3 비즈니스 대화", q: "We need to reduce shipping costs without slowing down delivery times.", a: "Let's negotiate a bulk discount rate with our regional logistics partner.", ko: "A: 배송 시간을 늦추지 않으면서 배송비를 절감해야 합니다. / B: 지역 물류 파트너사와 대량 할인 요율을 협상해 봅시다." },
+      { id: 67, order: 67, part: 3, partName: "Part 3 비즈니스 대화", q: "Are you attending the international trade expo in Berlin next month?", a: "Yes, I will be managing our company booth for all three days.", ko: "A: 다음 달 베를린에서 열리는 국제 무역 박람회에 참석하시나요? / B: 네, 3일 내내 우리 회사 부스를 운영할 예정입니다." },
+      { id: 68, order: 68, part: 3, partName: "Part 3 비즈니스 대화", q: "The client requested a few changes to the website layout.", a: "No problem, our design team can implement those revisions by Thursday.", ko: "A: 고객이 웹사이트 레이아웃에 몇 가지 수정을 요청했습니다. / B: 문제없습니다, 우리 디자인 팀이 목요일까지 그 수정 사항들을 반영할 수 있습니다." },
+      { id: 69, order: 69, part: 3, partName: "Part 3 비즈니스 대화", q: "Do we have enough seating for forty guests at tomorrow's seminar?", a: "I will ask the facility staff to bring in ten additional chairs.", ko: "A: 내일 세미나에 참석할 40명의 손님을 위한 좌석이 충분한가요? / B: 시설팀 직원에게 의자 10개를 추가로 가져다 달라고 요청하겠습니다." },
+      { id: 70, order: 70, part: 3, partName: "Part 3 비즈니스 대화", q: "I missed yesterday's staff meeting because my train was canceled.", a: "I took detailed notes, so I will share the summary document with you.", ko: "A: 기차가 취소되는 바람에 어제 직원 회의에 참석하지 못했습니다. / B: 제가 상세히 메모해 두었으니 요약 문서를 공유해 드릴게요." },
+      { id: 71, order: 71, part: 3, partName: "Part 3 비즈니스 대화", q: "Should we launch the survey in English only or include Spanish as well?", a: "Including Spanish will help us reach a much broader customer base.", ko: "A: 설문조사를 영어로만 출시할까요, 아니면 스페인어도 포함할까요? / B: 스페인어를 포함하면 훨씬 더 넓은 고객층에 도달하는 데 도움이 될 겁니다." },
+      { id: 72, order: 72, part: 3, partName: "Part 3 비즈니스 대화", q: "Thank you for interviewing with us today. Do you have any questions?", a: "Yes, could you tell me more about the training program for new analysts?", ko: "A: 오늘 면접에 응해주셔서 감사합니다. 궁금한 점이 있으신가요? / B: 네, 신입 분석가를 위한 교육 프로그램에 대해 좀 더 말씀해 주시겠어요?" },
+      { id: 73, order: 73, part: 3, partName: "Part 3 비즈니스 대화", q: "The caterer just called to say they cannot supply gluten-free desserts.", a: "Let's order those separately from the bakery across the street.", ko: "A: 케이터링 업체에서 방금 전화가 왔는데 글루텐 프리 디저트는 제공이 어렵다고 합니다. / B: 길 건너편 빵집에서 그것만 따로 주문합시다." },
+      { id: 74, order: 74, part: 3, partName: "Part 3 비즈니스 대화", q: "How is the software migration progressing so far?", a: "Everything is going smoothly, and we are ahead of schedule.", ko: "A: 지금까지 소프트웨어 이전 작업은 어떻게 진행되고 있나요? / B: 모든 것이 순조롭게 진행되고 있으며 일정보다 앞서가고 있습니다." },
+      { id: 75, order: 75, part: 3, partName: "Part 3 비즈니스 대화", q: "I cannot log into the shared drive with my current password.", a: "You need to reset it through the IT portal every ninety days.", ko: "A: 현재 비밀번호로 공유 드라이브에 로그인이 되지 않습니다. / B: 90일마다 IT 포털을 통해 비밀번호를 재설정하셔야 합니다." },
+      { id: 76, order: 76, part: 3, partName: "Part 3 비즈니스 대화", q: "We received several positive reviews on our new eco-friendly packaging.", a: "That validates our decision to switch to biodegradable materials.", ko: "A: 새로운 친환경 포장에 대해 여러 긍정적인 후기를 받았습니다. / B: 생분해성 소재로 전환하기로 한 우리의 결정이 옳았음을 입증해 주네요." },
+      { id: 77, order: 77, part: 3, partName: "Part 3 비즈니스 대화", q: "Would you like me to pick up the visiting executives from the airport?", a: "That would be great. Their flight lands at terminal two at ten.", ko: "A: 방문하는 임원분들을 공항에서 모셔올까요? / B: 그렇게 해주시면 좋겠네요. 그분들 항공편이 10시에 제2터미널에 착륙합니다." },
+      { id: 78, order: 78, part: 3, partName: "Part 3 비즈니스 대화", q: "Our electricity bill increased significantly over the summer.", a: "Installing smart thermostats should help lower our energy consumption.", ko: "A: 여름 동안 전기 요금이 크게 증가했습니다. / B: 스마트 온도 조절기를 설치하면 에너지 소비를 줄이는 데 도움이 될 겁니다." },
+      { id: 79, order: 79, part: 3, partName: "Part 3 비즈니스 대화", q: "Have we finalized the guest speaker list for the annual symposium?", a: "We are still waiting for confirmation from Dr. Evans.", ko: "A: 연례 심포지엄의 초청 연사 명단을 확정했나요? / B: 아직 에반스 박사님의 확답을 기다리고 있습니다." },
+      { id: 80, order: 80, part: 3, partName: "Part 3 비즈니스 대화", q: "I accidentally ordered twice the amount of brochure paper we needed.", a: "Don't worry, we can store the extras and use them for the spring campaign.", ko: "A: 실수로 필요한 브로슈어 용지 양의 두 배를 주문해 버렸어요. / B: 걱정 마세요, 여분은 보관해 두었다가 봄 캠페인에 사용하면 됩니다." },
+
+      // Part 4: 안내방송 및 공지 (20문장)
+      { id: 81, order: 81, part: 4, partName: "Part 4 안내방송 및 공지", en: "Attention passengers, Flight 402 to Boston is now ready for boarding at Gate 14.", ko: "승객 여러분께 안내 말씀드립니다. 보스턴행 402편이 현재 14번 탑승구에서 탑승 준비가 완료되었습니다." },
+      { id: 82, order: 82, part: 4, partName: "Part 4 안내방송 및 공지", en: "Please be advised that the building's water supply will be shut off this Saturday for maintenance.", ko: "이번 주 토요일 시설 점검을 위해 건물의 수도 공급이 중단될 예정이오니 참고하시기 바랍니다." },
+      { id: 83, order: 83, part: 4, partName: "Part 4 안내방송 및 공지", en: "Welcome to the City Art Museum. Photography without flash is permitted in all permanent galleries.", ko: "시립 미술관에 오신 것을 환영합니다. 모든 상설 전시관에서는 플래시를 사용하지 않는 사진 촬영이 허용됩니다." },
+      { id: 84, order: 84, part: 4, partName: "Part 4 안내방송 및 공지", en: "Thank you for calling Apex Customer Support. All of our representatives are currently assisting other callers.", ko: "에이펙스 고객 지원 센터에 전화해 주셔서 감사합니다. 현재 모든 상담원이 다른 고객과 통화 중입니다." },
+      { id: 85, order: 85, part: 4, partName: "Part 4 안내방송 및 공지", en: "Shoppers, our store will be closing in fifteen minutes. Please bring your selections to the front registers.", ko: "쇼핑객 여러분, 저희 매장이 15분 후에 문을 닫습니다. 고르신 상품을 앞쪽 계산대로 가져와 주시기 바랍니다." },
+      { id: 86, order: 86, part: 4, partName: "Part 4 안내방송 및 공지", en: "Before we begin today's keynote speech, please ensure that your mobile phones are switched to silent mode.", ko: "오늘의 기조연설을 시작하기 전에 휴대폰을 무음 모드로 전환해 주시기 바랍니다." },
+      { id: 87, order: 87, part: 4, partName: "Part 4 안내방송 및 공지", en: "Due to road construction on Elm Street, all eastbound buses will follow a temporary detour.", ko: "엘름 가의 도로 공사로 인해 모든 동쪽 방면 버스가 임시 우회 노선을 운행합니다." },
+      { id: 88, order: 88, part: 4, partName: "Part 4 안내방송 및 공지", en: "All employees are reminded to wear their identification badges visibly while inside the facility.", ko: "모든 직원은 시설 내부에 있는 동안 신분증을 눈에 잘 띄게 착용해 주시기 바랍니다." },
+      { id: 89, order: 89, part: 4, partName: "Part 4 안내방송 및 공지", en: "Join us this Friday at noon in the cafeteria for a complimentary wellness and nutrition workshop.", ko: "이번 주 금요일 정오 구내식당에서 열리는 무료 건강 및 영양 워크숍에 참여해 보세요." },
+      { id: 90, order: 90, part: 4, partName: "Part 4 안내방송 및 공지", en: "We apologize for the inconvenience, as the express train to Central Station is running ten minutes behind schedule.", ko: "불편을 드려 죄송합니다. 중앙역행 급행열차가 예정 시각보다 10분 지연 운행되고 있습니다." },
+      { id: 91, order: 91, part: 4, partName: "Part 4 안내방송 및 공지", en: "To redeem your loyalty points, simply enter your membership number at checkout.", ko: "적립 포인트를 사용하시려면 결제 시 회원 번호를 입력하시기만 하면 됩니다." },
+      { id: 92, order: 92, part: 4, partName: "Part 4 안내방송 및 공지", en: "Our annual summer clearance sale starts tomorrow, offering up to fifty percent off selected electronics.", ko: "연례 여름 재고 정리 세일이 내일 시작되며, 일부 전자제품을 최대 50% 할인된 가격에 제공합니다." },
+      { id: 93, order: 93, part: 4, partName: "Part 4 안내방송 및 공지", en: "Please note that applications for the summer internship program must be submitted online by March 31.", ko: "여름 인턴십 프로그램 지원서는 3월 31일까지 온라인으로 제출해야 함을 유의하시기 바랍니다." },
+      { id: 94, order: 94, part: 4, partName: "Part 4 안내방송 및 공지", en: "Thank you for dining with us tonight. Please take a moment to complete the feedback card on your table.", ko: "오늘 밤 저희 식당을 이용해 주셔서 감사합니다. 테이블 위에 있는 고객 의견 카드를 잠시 작성해 주시기 바랍니다." },
+      { id: 95, order: 95, part: 4, partName: "Part 4 안내방송 및 공지", en: "In the event of severe weather, updates regarding office closures will be posted on our emergency hotline.", ko: "악천후 발생 시 사무실 휴무에 관한 업데이트는 비상 핫라인에 공지될 예정입니다." },
+      { id: 96, order: 96, part: 4, partName: "Part 4 안내방송 및 공지", en: "Visitors are required to sign in at the main lobby desk and obtain a temporary visitor pass.", ko: "방문객은 메인 로비 데스크에서 방문 기록을 작성하고 임시 방문증을 발급받으셔야 합니다." },
+      { id: 97, order: 97, part: 4, partName: "Part 4 안내방송 및 공지", en: "Our pharmacy counter will operate under reduced hours during the upcoming holiday weekend.", ko: "다가오는 연휴 주말 동안 약국 카운터는 단축 운영됩니다." },
+      { id: 98, order: 98, part: 4, partName: "Part 4 안내방송 및 공지", en: "Please keep your luggage with you at all times and report any unattended bags to station personnel.", ko: "수하물은 항상 소지해 주시고, 주인 없는 가방을 발견하시면 역무원에게 신고해 주시기 바랍니다." },
+      { id: 99, order: 99, part: 4, partName: "Part 4 안내방송 및 공지", en: "A complimentary continental breakfast is served daily from six-thirty to nine-thirty in the atrium.", ko: "무료 유럽식 조식이 매일 오전 6시 30분부터 9시 30분까지 아트리움에서 제공됩니다." },
+      { id: 100, order: 100, part: 4, partName: "Part 4 안내방송 및 공지", en: "Congratulations to our regional sales team for exceeding their annual revenue target for the third consecutive year.", ko: "3년 연속 연간 매출 목표를 초과 달성한 지역 영업팀에 축하의 말씀을 전합니다." }
+    ];
+
+    /*************************************************************************
+     * 3. 상태 및 LocalStorage 학습 기록 관리
+     *************************************************************************/
+    const STORAGE_KEY = "toeic_trainer_state_v1";
+
+    const defaultProgress = {
+      lastIndex: 0,           // 전체 100문장 기준 마지막 학습 인덱스 (0~99)
+      partFilter: "ALL",      // ALL, 1, 2, 3, 4
+      mode: "A",              // A, B, C, D
+      rate: 1.0,              // 0.7, 0.8, 0.9, 1.0, 1.2
+      selectedVoiceURI: "",   // 선호 미국식 영어 음성
+      theme: "light",
+      completedIds: {},       // { [id]: true }
+      repeatCounts: {},       // { [id]: number }
+      dictationScores: {}     // { [id]: number }
+    };
+
+    let state = loadState();
+    let filteredList = [];
+    let currentFilteredPos = 0;
+    let blindRevealed = false;
+    let dictationSubmitted = false;
+    let lastDictationInput = "";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultProgress };
+        return { ...defaultProgress, ...JSON.parse(raw) };
+      } catch (e) {
+        return { ...defaultProgress };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 4. Web Speech API (TTS) 엔진 & 모바일 Safari 대응
+     *************************************************************************/
+    const synth = window.speechSynthesis;
+    let availableVoices = [];
+    let isSpeaking = false;
+    let isPaused = false;
+    let playSessionToken = 0; // 비동기 문장 전환/중단 충돌 방지 토큰
+    let autoPlayTimer = null;
+
+    function loadVoices() {
+      if (!synth) return;
+      const all = synth.getVoices();
+      const enVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+      availableVoices = enVoices.length ? enVoices : all;
+
+      const voiceSelect = document.getElementById("voiceSelect");
+      if (voiceSelect && availableVoices.length) {
+        voiceSelect.innerHTML = availableVoices.map(v =>
+          `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`
+        ).join("");
+
+        // 기본값: 자연스러운 미국식 영어(en-US) 우선 선택
+        if (!state.selectedVoiceURI || !availableVoices.some(v => v.voiceURI === state.selectedVoiceURI)) {
+          const usVoice =
+            availableVoices.find(v => v.lang === "en-US" && /Samantha|Alex|Jenny|Aria|Google US English|Natural/i.test(v.name)) ||
+            availableVoices.find(v => v.lang === "en-US") ||
+            availableVoices[0];
+          if (usVoice) state.selectedVoiceURI = usVoice.voiceURI;
+        }
+        voiceSelect.value = state.selectedVoiceURI;
+      }
+    }
+
+    if (synth) {
+      loadVoices();
+      if (typeof synth.onvoiceschanged !== "undefined") {
+        synth.onvoiceschanged = loadVoices;
+      }
+    }
+
+    function stopAudio(clearAuto = true) {
+      playSessionToken++;
+      if (clearAuto && autoPlayTimer) {
+        clearTimeout(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+      isSpeaking = false;
+      isPaused = false;
+      document.querySelectorAll(".dialogue-line").forEach(el => el.classList.remove("speaking"));
+      try {
+        if (synth) synth.cancel();
+      } catch (e) {}
+      updatePlayButtonUI();
+    }
+
+    function speakTextSegment(text, token, lineElId = null) {
+      return new Promise((resolve) => {
+        if (!synth) {
+          showToast("이 브라우저는 음성 합성을 지원하지 않습니다.");
+          return resolve(false);
+        }
+        if (token !== playSessionToken) return resolve(false);
+
+        try {
+          // 모바일 Safari 멈춤 방지: 이전 잔여 큐 정리
+          synth.cancel();
+
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "en-US";
+          utter.rate = Number(state.rate) || 1.0;
+          utter.pitch = 1.0;
+
+          if (!availableVoices.length) loadVoices();
+          const chosen = availableVoices.find(v => v.voiceURI === state.selectedVoiceURI);
+          if (chosen) utter.voice = chosen;
+
+          let settled = false;
+          // 모바일 Safari에서 onend가 누락되는 간헐적 버그 대비 안전 타임아웃
+          const fallbackMs = Math.max(4000, (text.length * 95) / utter.rate + 2500);
+          const safetyTimer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              resolve(token === playSessionToken);
+            }
+          }, fallbackMs);
+
+          utter.onstart = () => {
+            if (token !== playSessionToken) return;
+            isSpeaking = true;
+            isPaused = false;
+            updatePlayButtonUI();
+            if (lineElId) {
+              document.querySelectorAll(".dialogue-line").forEach(el => el.classList.remove("speaking"));
+              const target = document.getElementById(lineElId);
+              if (target) target.classList.add("speaking");
+            }
+          };
+
+          utter.onend = () => {
+            clearTimeout(safetyTimer);
+            if (!settled) {
+              settled = true;
+              resolve(token === playSessionToken);
+            }
+          };
+
+          utter.onerror = () => {
+            clearTimeout(safetyTimer);
+            if (!settled) {
+              settled = true;
+              resolve(false);
+            }
+          };
+
+          // iOS Safari 사용자 제스처 컨텍스트 내 즉시 호출
+          synth.speak(utter);
+        } catch (err) {
+          showToast("음성 재생 중 일시적 오류가 발생했습니다.");
+          resolve(false);
+        }
+      });
+    }
+
+    async function playCurrentItem(specificText = null, lineElId = null) {
+      const item = getCurrentItem();
+      if (!item) return;
+
+      stopAudio(false);
+      const token = ++playSessionToken;
+
+      isSpeaking = true;
+      isPaused = false;
+      updatePlayButtonUI();
+
+      // 학습 횟수 및 완료 기록 갱신
+      state.repeatCounts[item.id] = (state.repeatCounts[item.id] || 0) + 1;
+      state.completedIds[item.id] = true;
+      saveState();
+      updateHeaderAndMeta();
+
+      if (specificText) {
+        await speakTextSegment(specificText, token, lineElId);
+      } else if (item.q && item.a) {
+        // Part 2 / Part 3 대화 세트: 질문과 답변을 구분해 순차 재생
+        const ok1 = await speakTextSegment(item.q, token, "line-q");
+        if (ok1 && token === playSessionToken) {
+          await new Promise(r => setTimeout(r, 450));
+          if (token === playSessionToken) {
+            await speakTextSegment(item.a, token, "line-a");
+          }
+        }
+      } else {
+        await speakTextSegment(item.en, token, "line-single");
+      }
+
+      if (token === playSessionToken) {
+        isSpeaking = false;
+        isPaused = false;
+        document.querySelectorAll(".dialogue-line").forEach(el => el.classList.remove("speaking"));
+        updatePlayButtonUI();
+      }
+    }
+
+    function togglePlayPause() {
+      if (!synth) return showToast("음성 합성을 지원하지 않는 브라우저입니다.");
+
+      if (state.mode === "D") {
+        if (isSpeaking || autoPlayTimer) {
+          stopAudio(true);
+          showToast("자동 재생이 중지되었습니다.");
+        } else {
+          startAutoPlaySequence();
+        }
+        return;
+      }
+
+      if (isSpeaking && !isPaused) {
+        try {
+          synth.pause();
+          isPaused = true;
+          updatePlayButtonUI();
+        } catch (e) {
+          stopAudio(true);
+        }
+      } else if (isPaused) {
+        try {
+          synth.resume();
+          isPaused = false;
+          updatePlayButtonUI();
+        } catch (e) {
+          playCurrentItem();
+        }
+      } else {
+        playCurrentItem();
+      }
+    }
+
+    /*************************************************************************
+     * 5. 모드 D: 자동 재생 엔진 (반복 횟수, 대기시간, Part/전체 범위 지원)
+     *************************************************************************/
+    async function startAutoPlaySequence() {
+      stopAudio(true);
+      const token = ++playSessionToken;
+      const repeatMax = parseInt(document.getElementById("autoRepeatSelect").value, 10) || 2;
+      const delayMs = parseInt(document.getElementById("autoDelaySelect").value, 10) || 2000;
+      const scope = document.getElementById("autoScopeSelect").value;
+
+      if (scope === "ALL_100" && state.partFilter !== "ALL") {
+        state.partFilter = "ALL";
+        syncFilterUI();
+        rebuildFilteredList(getCurrentItem()?.id);
+      }
+
+      showToast(`자동 재생 시작 (문장당 ${repeatMax}회 반복)`);
+
+      while (token === playSessionToken) {
+        const item = getCurrentItem();
+        if (!item) break;
+
+        for (let r = 1; r <= repeatMax; r++) {
+          if (token !== playSessionToken) return;
+          isSpeaking = true;
+          updatePlayButtonUI();
+
+          state.repeatCounts[item.id] = (state.repeatCounts[item.id] || 0) + 1;
+          state.completedIds[item.id] = true;
+          saveState();
+          updateHeaderAndMeta();
+
+          if (item.q && item.a) {
+            await speakTextSegment(item.q, token, "line-q");
+            if (token !== playSessionToken) return;
+            await new Promise(res => setTimeout(res, 400));
+            if (token !== playSessionToken) return;
+            await speakTextSegment(item.a, token, "line-a");
+          } else {
+            await speakTextSegment(item.en, token, "line-single");
+          }
+
+          if (token !== playSessionToken) return;
+          if (r < repeatMax) {
+            await new Promise(res => { autoPlayTimer = setTimeout(res, 900); });
+          }
+        }
+
+        if (token !== playSessionToken) return;
+
+        // 다음 문장으로 이동
+        if (currentFilteredPos < filteredList.length - 1) {
+          await new Promise(res => { autoPlayTimer = setTimeout(res, delayMs); });
+          if (token !== playSessionToken) return;
+          goToFilteredIndex(currentFilteredPos + 1, false);
+        } else {
+          stopAudio(true);
+          showToast("선택한 범위의 자동 재생을 모두 완료했습니다!");
+          break;
+        }
+      }
+    }
+
+    /*************************************************************************
+     * 6. 모드 C: 받아쓰기 채점 알고리즘 (정답률, 일치/오답/누락 단어 분석)
+     *************************************************************************/
+    function normalizeWords(str) {
+      return str
+        .toLowerCase()
+        .replace(/[.,!?;:"'()\-]/g, "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function evaluateDictation(targetEn, userEn) {
+      const targetWords = normalizeWords(targetEn);
+      const userWords = normalizeWords(userEn);
+
+      // LCS(최장 공통 부분 수열) 기반 단어 정렬 비교
+      const m = targetWords.length;
+      const n = userWords.length;
+      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          if (targetWords[i - 1] === userWords[j - 1]) dp[i][j] = dp[i - 1][j - 1] + 1;
+          else dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+        }
+      }
+
+      let i = m, j = n;
+      const matched = [];
+      const missed = [];
+      const wrong = [];
+      const diffTokens = [];
+
+      while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && targetWords[i - 1] === userWords[j - 1]) {
+          matched.unshift(targetWords[i - 1]);
+          diffTokens.unshift(`<span class="word-ok">${targetWords[i - 1]}</span>`);
+          i--; j--;
+        } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+          wrong.unshift(userWords[j - 1]);
+          diffTokens.unshift(`<span class="word-wrong">${userWords[j - 1]}</span>`);
+          j--;
+        } else {
+          missed.unshift(targetWords[i - 1]);
+          diffTokens.unshift(`<span class="word-miss">[${targetWords[i - 1]}]</span>`);
+          i--;
+        }
+      }
+
+      const accuracy = m === 0 ? 100 : Math.round((matched.length / m) * 100);
+      return { accuracy, matched, wrong, missed, diffHtml: diffTokens.join(" ") };
+    }
+
+    /*************************************************************************
+     * 7. 화면 렌더링 & 네비게이션
+     *************************************************************************/
+    function rebuildFilteredList(preserveId = null) {
+      filteredList = state.partFilter === "ALL"
+        ? [...TOEIC_DATA]
+        : TOEIC_DATA.filter(item => String(item.part) === String(state.partFilter));
+
+      if (preserveId) {
+        const idx = filteredList.findIndex(item => item.id === preserveId);
+        currentFilteredPos = idx >= 0 ? idx : 0;
+      } else {
+        const savedItem = TOEIC_DATA[state.lastIndex];
+        const idx = savedItem ? filteredList.findIndex(item => item.id === savedItem.id) : 0;
+        currentFilteredPos = idx >= 0 ? idx : 0;
+      }
+    }
+
+    function getCurrentItem() {
+      return filteredList[currentFilteredPos] || filteredList[0];
+    }
+
+    function goToFilteredIndex(newPos, shouldStopAudio = true) {
+      if (newPos < 0 || newPos >= filteredList.length) return;
+      if (shouldStopAudio) stopAudio(true);
+
+      currentFilteredPos = newPos;
+      blindRevealed = false;
+      dictationSubmitted = false;
+      lastDictationInput = "";
+
+      const item = getCurrentItem();
+      state.lastIndex = TOEIC_DATA.findIndex(d => d.id === item.id);
+      saveState();
+      renderAll();
+    }
+
+    function getFullEnglishText(item) {
+      return item.q && item.a ? `${item.q} ${item.a}` : item.en;
+    }
+
+    function renderSentenceCard() {
+      const item = getCurrentItem();
+      const area = document.getElementById("sentenceArea");
+      if (!item) return;
+
+      // 모드 C: 받아쓰기
+      if (state.mode === "C") {
+        let resultHtml = "";
+        if (dictationSubmitted) {
+          const fullEn = getFullEnglishText(item);
+          const res = evaluateDictation(fullEn, lastDictationInput);
+          state.dictationScores[item.id] = Math.max(state.dictationScores[item.id] || 0, res.accuracy);
+          state.completedIds[item.id] = true;
+          saveState();
+          updateHeaderAndMeta();
+
+          resultHtml = `
+            <div class="dictation-result">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>채점 결과 (정답률: <span style="color:var(--primary); font-size:1.1rem;">${res.accuracy}%</span>)</strong>
+                <span style="font-size:0.78rem; color:var(--text-muted);">초록:정확 / 빨강:오답 / 노랑:누락</span>
+              </div>
+              <div style="line-height:1.7;">${res.diffHtml || "(입력 없음)"}</div>
+              <div style="font-size:0.84rem; color:var(--text-muted);">
+                • 틀린 단어: ${res.wrong.length ? res.wrong.join(", ") : "없음"}<br/>
+                • 누락 단어: ${res.missed.length ? res.missed.join(", ") : "없음"}
+              </div>
+              <div style="border-top:1px solid var(--border); padding-top:8px;">
+                <div style="font-weight:700;">정답: ${fullEn}</div>
+                <div style="color:var(--text-muted); font-size:0.88rem; margin-top:4px;">${item.ko}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        area.innerHTML = `
+          <div class="dictation-area">
+            <div style="font-size:0.88rem; color:var(--text-muted); font-weight:600;">
+              🎧 음성을 듣고 들리는 영어 문장을 입력하세요 (대소문자·문장부호 무관)
+            </div>
+            <textarea class="dictation-input" id="dictationInput" placeholder="여기에 영어 문장을 받아쓰세요...">${lastDictationInput}</textarea>
+            <button class="btn-play-main" id="btnSubmitDictation" style="min-height:46px; font-size:0.95rem;">제출 및 정답 비교</button>
+            ${resultHtml}
+          </div>
+        `;
+
+        document.getElementById("btnSubmitDictation").onclick = () => {
+          lastDictationInput = document.getElementById("dictationInput").value;
+          dictationSubmitted = true;
+          renderSentenceCard();
+        };
+        return;
+      }
+
+      // 모드 B: 블라인드 리스닝 (미공개 상태)
+      if (state.mode === "B" && !blindRevealed) {
+        area.innerHTML = `
+          <div class="blind-placeholder">
+            <div style="font-size:1.6rem; margin-bottom:6px;">🙈</div>
+            <div style="font-weight:700; color:var(--text); margin-bottom:4px;">블라인드 리스닝 모드</div>
+            <div style="font-size:0.86rem;">음성을 먼저 듣고 내용을 파악한 뒤<br/>하단의 <strong>[해석/정답]</strong> 버튼을 눌러 확인하세요.</div>
+          </div>
+        `;
+        return;
+      }
+
+      // 모드 A (일반 듣기), 모드 D (자동 재생), 또는 모드 B 정답 공개 후
+      if (item.q && item.a) {
+        const labelQ = item.part === 2 ? "Question (질문)" : "Speaker A";
+        const labelA = item.part === 2 ? "Response (응답)" : "Speaker B";
+        area.innerHTML = `
+          <div class="dialogue-box">
+            <div class="dialogue-line" id="line-q" onclick="playCurrentItem(${JSON.stringify(item.q)}, 'line-q')">
+              <div class="speaker-tag"><span>${labelQ}</span><span>🔊 개별듣기</span></div>
+              <div class="en-text">${item.q}</div>
+            </div>
+            <div class="dialogue-line" id="line-a" onclick="playCurrentItem(${JSON.stringify(item.a)}, 'line-a')">
+              <div class="speaker-tag"><span>${labelA}</span><span>🔊 개별듣기</span></div>
+              <div class="en-text">${item.a}</div>
+            </div>
+            <div class="ko-text">${item.ko}</div>
+          </div>
+        `;
+      } else {
+        area.innerHTML = `
+          <div class="dialogue-line" id="line-single" style="background:transparent; padding:0;" onclick="playCurrentItem()">
+            <div class="en-text">${item.en}</div>
+            <div class="ko-text">${item.ko}</div>
+          </div>
+        `;
+      }
+    }
+
+    function updateHeaderAndMeta() {
+      const item = getCurrentItem();
+      if (!item) return;
+
+      const completedCount = Object.keys(state.completedIds).length;
+      const pct = Math.round((completedCount / TOEIC_DATA.length) * 100);
+
+      document.getElementById("uiPartLabel").textContent = `Part ${item.part}`;
+      document.getElementById("uiSentenceCounter").textContent = `${currentFilteredPos + 1} / ${filteredList.length} (전체 #${item.order})`;
+      document.getElementById("uiTotalProgressText").textContent = `완료율 ${pct}% (${completedCount}/100)`;
+      document.getElementById("uiProgressBar").style.width = `${pct}%`;
+
+      document.getElementById("uiItemMeta").textContent = `ID #${String(item.id).padStart(3, "0")} · ${item.partName}`;
+      document.getElementById("uiRepeatCountBadge").textContent = `누적 재생 ${state.repeatCounts[item.id] || 0}회`;
+    }
+
+    function updatePlayButtonUI() {
+      const btn = document.getElementById("btnPlayPause");
+      if (state.mode === "D") {
+        btn.textContent = (isSpeaking || autoPlayTimer) ? "■ 자동 재생 중지" : "▶ 자동 재생 시작";
+        return;
+      }
+      if (isSpeaking && !isPaused) {
+        btn.textContent = "❚❚ 일시정지";
+      } else if (isPaused) {
+        btn.textContent = "▶ 계속 재생";
+      } else {
+        btn.textContent = "▶ 음성 재생";
+      }
+    }
+
+    function syncFilterUI() {
+      document.querySelectorAll("#partFilterRow .chip-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.part === String(state.partFilter));
+      });
+    }
+
+    function renderAll() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      syncFilterUI();
+
+      document.querySelectorAll("#modeSelector .mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
+
+      document.querySelectorAll("#speedSelector .speed-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.rate) === Number(state.rate));
+      });
+
+      document.getElementById("autoPlayPanel").style.display = state.mode === "D" ? "grid" : "none";
+
+      const toggleBtn = document.getElementById("btnToggleMeaning");
+      toggleBtn.textContent = state.mode === "B" ? (blindRevealed ? "정답 숨기기" : "정답 확인") : "정답/해석";
+
+      updateHeaderAndMeta();
+      renderSentenceCard();
+      updatePlayButtonUI();
+    }
+
+    /*************************************************************************
+     * 8. 모달 (학습 통계 & 전체 100문장 목록) & 이벤트 바인딩
+     *************************************************************************/
+    function openStatsModal() {
+      const completedCount = Object.keys(state.completedIds).length;
+      const pct = Math.round((completedCount / TOEIC_DATA.length) * 100);
+      const totalRepeats = Object.values(state.repeatCounts).reduce((a, b) => a + b, 0);
+      const dictValues = Object.values(state.dictationScores);
+      const avgDict = dictValues.length
+        ? Math.round(dictValues.reduce((a, b) => a + b, 0) / dictValues.length) + "%"
+        : "기록 없음";
+
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="stat-card">
+          <div class="stat-val">${completedCount} / 100</div>
+          <div class="stat-label">학습한 문장 수</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">${pct}%</div>
+          <div class="stat-label">전체 학습 완료율</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">${totalRepeats}회</div>
+          <div class="stat-label">총 누적 음성 재생</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">${avgDict}</div>
+          <div class="stat-label">평균 받아쓰기 정답률</div>
+        </div>
+      `;
+      loadVoices();
+      document.getElementById("statsModal").classList.add("open");
+    }
+
+    function openListModal() {
+      const container = document.getElementById("sentenceListContainer");
+      const currentId = getCurrentItem()?.id;
+      container.innerHTML = TOEIC_DATA.map(item => {
+        const done = state.completedIds[item.id] ? "✅" : "⬜";
+        const preview = item.q ? `${item.q} / ${item.a}` : item.en;
+        const isCurrent = item.id === currentId ? "background:var(--primary-soft);" : "";
+        return `
+          <div class="sentence-list-item" style="${isCurrent}" onclick="selectFromList(${item.id})">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:0.76rem; color:var(--primary); font-weight:700;">#${item.order} · ${item.partName} (재생 ${state.repeatCounts[item.id] || 0}회)</div>
+              <div style="font-size:0.9rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${preview}</div>
+            </div>
+            <div>${done}</div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("listModal").classList.add("open");
+    }
+
+    window.selectFromList = function(id) {
+      stopAudio(true);
+      state.partFilter = "ALL";
+      rebuildFilteredList(id);
+      const pos = filteredList.findIndex(item => item.id === id);
+      closeModal("listModal");
+      goToFilteredIndex(pos >= 0 ? pos : 0, true);
+    };
+
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.remove("open");
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    // 이벤트 연결
+    document.getElementById("btnPlayPause").onclick = togglePlayPause;
+    document.getElementById("btnReplay").onclick = () => playCurrentItem();
+    document.getElementById("btnStop").onclick = () => stopAudio(true);
+
+    document.getElementById("btnPrev").onclick = () => {
+      if (currentFilteredPos > 0) goToFilteredIndex(currentFilteredPos - 1, true);
+      else showToast("첫 번째 문장입니다.");
+    };
+
+    document.getElementById("btnNext").onclick = () => {
+      if (currentFilteredPos < filteredList.length - 1) goToFilteredIndex(currentFilteredPos + 1, true);
+      else showToast("마지막 문장입니다.");
+    };
+
+    document.getElementById("btnToggleMeaning").onclick = () => {
+      if (state.mode === "B") {
+        blindRevealed = !blindRevealed;
+        renderAll();
+      } else if (state.mode === "C") {
+        dictationSubmitted = true;
+        renderSentenceCard();
+      } else {
+        state.mode = "B";
+        blindRevealed = false;
+        saveState();
+        renderAll();
+        showToast("블라인드 리스닝 모드로 전환되었습니다.");
+      }
+    };
+
+    document.getElementById("btnGoDictation").onclick = () => {
+      stopAudio(true);
+      state.mode = state.mode === "C" ? "A" : "C";
+      saveState();
+      renderAll();
+    };
+
+    document.querySelectorAll("#partFilterRow .chip-btn").forEach(btn => {
+      btn.onclick = () => {
+        stopAudio(true);
+        state.partFilter = btn.dataset.part;
+        rebuildFilteredList();
+        saveState();
+        renderAll();
+      };
+    });
+
+    document.querySelectorAll("#modeSelector .mode-btn").forEach(btn => {
+      btn.onclick = () => {
+        stopAudio(true);
+        state.mode = btn.dataset.mode;
+        blindRevealed = false;
+        saveState();
+        renderAll();
+      };
+    });
+
+    document.querySelectorAll("#speedSelector .speed-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.rate = Number(btn.dataset.rate);
+        saveState();
+        renderAll();
+        if (isSpeaking && !isPaused) playCurrentItem();
+      };
+    });
+
+    document.getElementById("btnTheme").onclick = () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById("btnStatsModal").onclick = openStatsModal;
+    document.getElementById("btnListModal").onclick = openListModal;
+
+    document.getElementById("voiceSelect").onchange = (e) => {
+      state.selectedVoiceURI = e.target.value;
+      saveState();
+      showToast("음성이 변경되었습니다.");
+    };
+
+    document.getElementById("btnResetProgress").onclick = () => {
+      if (confirm("모든 학습 기록과 받아쓰기 점수를 초기화할까요?")) {
+        stopAudio(true);
+        state = { ...defaultProgress, theme: state.theme };
+        saveState();
+        rebuildFilteredList();
+        renderAll();
+        closeModal("statsModal");
+        showToast("학습 기록이 초기화되었습니다.");
+      }
+    };
+
+    // 모달 바깥 영역 클릭 닫기
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.onclick = (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      };
+    });
+
+    // 초기화 실행
+    rebuildFilteredList();
+    renderAll();
+  </script>
+</body>
+</html>
