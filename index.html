@@ -1,31 +1,37 @@
+// React
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+
+// Firebase
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
+  onAuthStateChanged,
   signInAnonymously,
   signInWithCustomToken,
-  onAuthStateChanged,
 } from 'firebase/auth';
 import {
-  getFirestore,
-  collection,
-  doc,
-  setDoc,
   addDoc,
+  collection,
   deleteDoc,
+  doc,
+  getFirestore,
   onSnapshot,
+  setDoc,
 } from 'firebase/firestore';
+
+// Icons
 import {
+  AlertCircle,
+  Calendar,
   Camera,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Plus,
-  X,
-  Wallet,
-  User,
-  Calendar,
-  Trash2,
-  AlertCircle,
-  CheckCircle2,
   LogOut,
-  Users
+  Plus,
+  Trash2,
+  User,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
